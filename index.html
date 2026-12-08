@@ -711,7 +711,7 @@
 </style></head><body>
 <header class="site-header"><div class="header-inner">
   <div class="brand-row"><a class="brand" href="#overview"><svg viewBox="0 0 24 24"><path d="M3 13h4v8H3zm7-6h4v14h-4zm7-4h4v18h-4z"/></svg>Not-Just-Speedup &middot; B300 Re-run</a>
-  <span class="brand-sub">round 024 &middot; b300-00 &middot; updated 2026-12-08 10:56 JST</span></div>
+  <span class="brand-sub">round 024 &middot; b300-00 &middot; updated 2026-12-08 11:06 JST</span></div>
   <nav class="site-tabs" aria-label="Sections"><a href="#live-monitor">Live</a><a href="#overview">Overview</a><a href="#hardware">Setup</a>
   <a href="#cases">Cases</a><a href="#ledger">Run ledger</a><a href="#history">Status history</a><a href="#fixes">Second-account fixes</a><a href="#pipeline">Pipeline</a></nav>
 </div></header>
@@ -720,15 +720,14 @@
       <div class="live-head">
         <div class="live-title">Live session &middot; 2026-12-08-round-024-opus-c02
           <span class="live-pill running"><span class="live-dot"></span>running</span></div>
-        <div class="live-meta">updated 2026-12-08 10:56 JST &middot; last model activity 0 min 39 s ago &middot; Slurm 521978 RUNNING, 9:33:13 left</div>
+        <div class="live-meta">updated 2026-12-08 11:06 JST &middot; last model activity 0 min 53 s ago &middot; Slurm 521978 RUNNING, 9:23:15 left</div>
       </div>
-      <div class="live-prog-bar"><div class="live-prog-fill" style="width:6.9%"></div></div>
-      <div class="live-kpis"><div class="live-kpi"><span class="live-kpi-k">Case</span><span class="live-kpi-v">case-02</span></div><div class="live-kpi"><span class="live-kpi-k">Active session</span><span class="live-kpi-v">3 h 19 min</span></div><div class="live-kpi"><span class="live-kpi-k">Model turns</span><span class="live-kpi-v">195</span></div><div class="live-kpi"><span class="live-kpi-k">Output tokens</span><span class="live-kpi-v">669,690</span></div><div class="live-kpi"><span class="live-kpi-k">Compactions</span><span class="live-kpi-v">2</span></div><div class="live-kpi"><span class="live-kpi-k">Tool calls</span><span class="live-kpi-v">214</span></div><div class="live-kpi"><span class="live-kpi-k">Last example compute</span><span class="live-kpi-v">0.01 ms</span></div><div class="live-kpi"><span class="live-kpi-k">solution.cu</span><span class="live-kpi-v">969 lines</span></div></div>
-      <div class="live-log"><b>Last message:</b> All 40 shuffles (8 rows × 5 levels) are now interleaved, with the stores batched afterwards and no spills. Timing against fa1 and the old version:
+      <div class="live-prog-bar"><div class="live-prog-fill" style="width:7.3%"></div></div>
+      <div class="live-kpis"><div class="live-kpi"><span class="live-kpi-k">Case</span><span class="live-kpi-v">case-02</span></div><div class="live-kpi"><span class="live-kpi-k">Active session</span><span class="live-kpi-v">3 h 28 min</span></div><div class="live-kpi"><span class="live-kpi-k">Model turns</span><span class="live-kpi-v">203</span></div><div class="live-kpi"><span class="live-kpi-k">Output tokens</span><span class="live-kpi-v">685,216</span></div><div class="live-kpi"><span class="live-kpi-k">Compactions</span><span class="live-kpi-v">2</span></div><div class="live-kpi"><span class="live-kpi-k">Tool calls</span><span class="live-kpi-v">223</span></div><div class="live-kpi"><span class="live-kpi-k">Last example compute</span><span class="live-kpi-v">0.01 ms</span></div><div class="live-kpi"><span class="live-kpi-k">solution.cu</span><span class="live-kpi-v">988 lines</span></div></div>
+      <div class="live-log"><b>Last message:</b> The logic reads correctly. Building with spill warnings, then a quick timing pass against the previous builds:
 <b>Last tool:</b> Bash: cd /tmp/dev &amp;&amp; python3 - &lt;&lt;&#x27;EOF&#x27;
 src = open(&#x27;/workspace/candidate/solution.cu&#x27;).read()
-a = &quot;struct State {&quot;
-src = src.replace(a, &quot;&quot;&quot;MainFn dev_select(int E, int</div>
+a = &quot;        long long nb = (bytes + kBytesPerBlock - 1) / kBytesPerBlock</div>
       <p style="font-size:.8rem;color:var(--muted);margin:.5rem 0 0">Bar: active time against the 48 h soft limit. Example compute is the agent's own diagnostic run on the public example (not a measurement); the CPU baseline on it took 157.56 ms.</p></div></section>
 
 <section id="overview" class="prose">
@@ -771,7 +770,7 @@ src = src.replace(a, &quot;&quot;&quot;MainFn dev_select(int E, int</div>
 </section>
 
 <section id="history"><h2>Status History (10-minute snapshots)</h2>
-  <div class="table-wrap hist-wrap"><table class="live-tbl"><thead><tr><th>Time</th><th>Case</th><th>Active</th><th>Turns</th><th>Out tok</th><th>Compact</th><th>Example compute</th><th>Note</th></tr></thead><tbody><tr><td>12-08 10:56</td><td>case-02</td><td class='num'>3 h 19 min</td><td class='num'>195</td><td class='num'>669,690</td><td class='num'>2</td><td class='num'>0.01 ms</td><td style='white-space:normal'>All 40 shuffles (8 rows × 5 levels) are now interleaved, with the stores batched afterwards and no spills. Timing against fa1 and the old version:</td></tr><tr><td>12-08 10:54</td><td>case-02</td><td class='num'>3 h 18 min</td><td class='num'>193</td><td class='num'>664,026</td><td class='num'>2</td><td class='num'>0.01 ms</td><td style='white-space:normal'>All 40 shuffles (8 rows × 5 levels) are now interleaved, with the stores batched afterwards and no spills. Timing against fa1 and the old version:</td></tr><tr><td>12-08 10:48</td><td>case-02</td><td class='num'>3 h 11 min</td><td class='num'>183</td><td class='num'>649,722</td><td class='num'>2</td><td class='num'>0.01 ms</td><td style='white-space:normal'>All 76 shapes pass; the worst ratio (0.726) is still from the unchanged skinny path. Let me check how the float-atomic main path itself fares, i.e. the highest ratios across the sweep:</td></tr></tbody></table></div>
+  <div class="table-wrap hist-wrap"><table class="live-tbl"><thead><tr><th>Time</th><th>Case</th><th>Active</th><th>Turns</th><th>Out tok</th><th>Compact</th><th>Example compute</th><th>Note</th></tr></thead><tbody><tr><td>12-08 11:06</td><td>case-02</td><td class='num'>3 h 28 min</td><td class='num'>203</td><td class='num'>685,216</td><td class='num'>2</td><td class='num'>0.01 ms</td><td style='white-space:normal'>The logic reads correctly. Building with spill warnings, then a quick timing pass against the previous builds:</td></tr><tr><td>12-08 11:04</td><td>case-02</td><td class='num'>3 h 28 min</td><td class='num'>202</td><td class='num'>684,007</td><td class='num'>2</td><td class='num'>0.01 ms</td><td style='white-space:normal'>The logic reads correctly. Building with spill warnings, then a quick timing pass against the previous builds:</td></tr><tr><td>12-08 10:56</td><td>case-02</td><td class='num'>3 h 19 min</td><td class='num'>195</td><td class='num'>669,690</td><td class='num'>2</td><td class='num'>0.01 ms</td><td style='white-space:normal'>All 40 shuffles (8 rows × 5 levels) are now interleaved, with the stores batched afterwards and no spills. Timing against fa1 and the old version:</td></tr><tr><td>12-08 10:54</td><td>case-02</td><td class='num'>3 h 18 min</td><td class='num'>193</td><td class='num'>664,026</td><td class='num'>2</td><td class='num'>0.01 ms</td><td style='white-space:normal'>All 40 shuffles (8 rows × 5 levels) are now interleaved, with the stores batched afterwards and no spills. Timing against fa1 and the old version:</td></tr><tr><td>12-08 10:48</td><td>case-02</td><td class='num'>3 h 11 min</td><td class='num'>183</td><td class='num'>649,722</td><td class='num'>2</td><td class='num'>0.01 ms</td><td style='white-space:normal'>All 76 shapes pass; the worst ratio (0.726) is still from the unchanged skinny path. Let me check how the float-atomic main path itself fares, i.e. the highest ratios across the sweep:</td></tr></tbody></table></div>
   <h3>Milestones</h3><ul class="prose"><li><span class='mono' style='color:var(--muted)'>12-08 10:48</span> &mdash; Monitoring and this site started; case-02 session running since 07:36</li></ul>
 </section>
 
@@ -796,5 +795,5 @@ src = src.replace(a, &quot;&quot;&quot;MainFn dev_select(int E, int</div>
   </div>
 </section>
 </main>
-<footer>Generated by ~/optbench-b300-site/build_site.py from rounds/round-024 of Agent_Bench_Artifact &middot; 2026-12-08 10:56 JST. Theme after not-just-speedup.github.io.</footer>
+<footer>Generated by ~/optbench-b300-site/build_site.py from rounds/round-024 of Agent_Bench_Artifact &middot; 2026-12-08 11:06 JST. Theme after not-just-speedup.github.io.</footer>
 </body></html>
