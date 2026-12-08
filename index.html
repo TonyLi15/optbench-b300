@@ -1,0 +1,797 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>OptBench B300 Re-run Log</title>
+<meta name="claude:search" content="Progress log of an OptBench agent-benchmark re-run on one NVIDIA B300 card: a live panel for the running Claude Opus 5.5 optimisation session, a ledger of every launch and verification attempt, per-case pipeline status and a 10-minute status history. Academic white page in Source Serif 4 and Inconsolata with mint accents and booktabs tables, like a paper's project site.">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Source+Serif+4:ital,wght@0,400;0,600;0,700;1,400&family=Inconsolata:wght@400;600;700&display=swap">
+<style>
+    /* Paper-matched visual theme inspired by not-just-speedup.github.io:
+       pure white canvas, Source Serif 4 + Inconsolata, mint-green accents,
+       thin-bordered summary cards, booktabs tables, and crisp vector SVGs. */
+    :root {
+      --njs-mint-dark: #1E6F54;
+      --njs-mint-main: #3EB489;
+      --njs-mint-mid: #7BCFAE;
+      --njs-mint-light: #B5EAD7;
+      --njs-mint-wash: #F2FBF7;
+      --ink: #111827;
+      --muted: #4b5563;
+      --rule: #e5e7eb;
+      --amber: #b45309;
+      --amber-wash: #fffbeb;
+      --red: #b91c1c;
+      --red-wash: #fef2f2;
+      --blue: #1d4ed8;
+      --blue-wash: #eff6ff;
+      --serif: "Source Serif 4", Georgia, "Times New Roman", serif;
+      --mono: "Inconsolata", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    }
+
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      background: #ffffff;
+      color: var(--ink);
+      font-family: var(--serif);
+      font-size: 16px;
+      line-height: 1.65;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* Sticky crisp white header + tabs matching MkDocs Material theme */
+    header.site-header {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      background: #ffffff;
+      border-bottom: 1px solid var(--rule);
+    }
+    .header-inner {
+      max-width: 74rem;
+      margin: 0 auto;
+      padding: 0.7rem 1.25rem 0;
+    }
+    .brand-row {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 1rem;
+      flex-wrap: wrap;
+      padding-bottom: 0.45rem;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 0.55rem;
+      font-weight: 700;
+      font-size: 1.08rem;
+      color: #000000;
+      text-decoration: none;
+      letter-spacing: -0.01em;
+    }
+    .brand svg { width: 20px; height: 20px; fill: var(--njs-mint-dark); }
+    .brand-sub {
+      font-family: var(--mono);
+      font-size: 0.82rem;
+      color: var(--muted);
+    }
+    nav.site-tabs {
+      display: flex;
+      gap: 1.35rem;
+      overflow-x: auto;
+      padding-bottom: 0;
+    }
+    nav.site-tabs a {
+      font-size: 0.86rem;
+      color: var(--muted);
+      text-decoration: none;
+      padding: 0.45rem 0 0.55rem;
+      border-bottom: 2px solid transparent;
+      white-space: nowrap;
+      transition: color 0.15s, border-color 0.15s;
+    }
+    nav.site-tabs a:hover, nav.site-tabs a.active {
+      color: var(--njs-mint-dark);
+      border-bottom-color: var(--njs-mint-dark);
+    }
+
+    main {
+      max-width: 74rem;
+      margin: 0 auto;
+      padding: 2rem 1.25rem 4rem;
+    }
+    .prose { max-width: 54rem; }
+
+    h1 {
+      font-size: 2.05rem;
+      font-weight: 700;
+      color: #000000;
+      letter-spacing: -0.02em;
+      margin: 0 0 0.5rem;
+      line-height: 1.2;
+    }
+    .lead {
+      font-size: 1.04rem;
+      color: #374151;
+      margin: 0 0 1.25rem;
+    }
+    h2 {
+      font-size: 1.32rem;
+      font-weight: 700;
+      color: #000000;
+      letter-spacing: -0.01em;
+      margin: 2.4rem 0 0.85rem;
+      padding-bottom: 0.25rem;
+      border-bottom: 1px solid var(--rule);
+    }
+    h3 {
+      font-size: 1.02rem;
+      font-weight: 700;
+      color: #000000;
+      margin: 1.4rem 0 0.5rem;
+    }
+    p { margin: 0 0 0.85rem; }
+    code {
+      font-family: var(--mono);
+      font-size: 0.88em;
+      background: #f3f4f6;
+      padding: 0.1em 0.35em;
+      border-radius: 2px;
+    }
+    a { color: var(--njs-mint-dark); }
+
+    /* Summary metric cards (mint tint + thin 1px black border) */
+    .njs-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(185px, 1fr));
+      gap: 0.8rem;
+      margin: 1.35rem 0 1.65rem;
+    }
+    .njs-card {
+      border: 1px solid #000000;
+      border-radius: 2px;
+      padding: 0.8rem 0.95rem;
+      background: var(--njs-mint-wash);
+      color: #000000;
+    }
+    .njs-card .njs-num {
+      font-size: 1.45rem;
+      font-weight: 700;
+      line-height: 1.2;
+      color: var(--njs-mint-dark);
+      font-variant-numeric: tabular-nums;
+    }
+    .njs-card .njs-label {
+      font-size: 0.8rem;
+      margin-top: 0.28rem;
+      line-height: 1.35;
+      color: #1f2937;
+    }
+
+    /* Callout notice */
+    .notice {
+      border-left: 3px solid var(--njs-mint-dark);
+      background: var(--njs-mint-wash);
+      padding: 0.75rem 1rem;
+      margin: 1rem 0 1.4rem;
+      font-size: 0.9rem;
+    }
+    .notice.warn {
+      border-left-color: var(--amber);
+      background: var(--amber-wash);
+    }
+
+    /* Specs strip */
+    .spec-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 0.6rem 1.2rem;
+      border-top: 1.5px solid #000000;
+      border-bottom: 1.5px solid #000000;
+      padding: 0.85rem 0;
+      margin: 1rem 0 1.4rem;
+    }
+    .spec-item { font-size: 0.86rem; line-height: 1.4; }
+    .spec-k {
+      font-family: var(--mono);
+      font-size: 0.76rem;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--muted);
+      display: block;
+    }
+    .spec-v { font-weight: 600; color: #000000; font-family: var(--mono); font-size: 0.9rem; }
+
+    /* Figures */
+    figure.njs-fig {
+      margin: 1.4rem 0 1.8rem;
+      padding: 0;
+      background: #ffffff;
+    }
+    .fig-frame {
+      border: 1px solid #e5e7eb;
+      border-radius: 2px;
+      padding: 0.85rem 0.75rem 0.5rem;
+      background: #ffffff;
+      overflow-x: auto;
+    }
+    .fig-frame svg {
+      display: block;
+      margin: 0 auto;
+      max-width: 100%;
+      height: auto;
+    }
+    .njs-fig-tools {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 0.6rem;
+      margin-top: 0.45rem;
+      flex-wrap: wrap;
+    }
+    .njs-fig-btn {
+      font-family: var(--serif);
+      font-size: 0.78rem;
+      padding: 0.24rem 0.6rem;
+      border: 1px solid #d1d5db;
+      border-radius: 2px;
+      background: #ffffff;
+      color: var(--njs-mint-dark);
+      cursor: pointer;
+    }
+    .njs-fig-btn:hover { border-color: var(--njs-mint-dark); background: var(--njs-mint-wash); }
+    figure.njs-fig figcaption {
+      margin-top: 0.5rem;
+      font-size: 0.85rem;
+      line-height: 1.5;
+      color: #1f2937;
+    }
+
+    /* Controls / segmented toggle */
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.6rem 1.2rem;
+      align-items: center;
+      margin: 0.9rem 0 0.8rem;
+    }
+    .seg-group {
+      display: inline-flex;
+      border: 1px solid #000000;
+      border-radius: 2px;
+      overflow: hidden;
+    }
+    .seg-group button {
+      font-family: var(--mono);
+      font-size: 0.78rem;
+      padding: 0.3rem 0.7rem;
+      border: none;
+      border-right: 1px solid #d1d5db;
+      background: #ffffff;
+      color: var(--ink);
+      cursor: pointer;
+    }
+    .seg-group button:last-child { border-right: none; }
+    .seg-group button[aria-pressed="true"] {
+      background: var(--njs-mint-dark);
+      color: #ffffff;
+    }
+    .ctrl-label {
+      font-family: var(--mono);
+      font-size: 0.76rem;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    /* Academic booktabs tables */
+    .table-wrap { overflow-x: auto; margin: 0.6rem 0 1.4rem; }
+    table.booktabs {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.88rem;
+      font-variant-numeric: tabular-nums;
+      border-top: 1.5px solid #000000;
+      border-bottom: 1.5px solid #000000;
+    }
+    table.booktabs thead th {
+      font-family: var(--mono);
+      font-size: 0.77rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+      color: #111827;
+      border-bottom: 1px solid #000000;
+      padding: 0.55rem 0.65rem;
+      text-align: left;
+      white-space: nowrap;
+    }
+    table.booktabs tbody td {
+      padding: 0.55rem 0.65rem;
+      border-bottom: 1px solid #eef0f2;
+      vertical-align: top;
+    }
+    table.booktabs tbody tr:last-child td { border-bottom: none; }
+    table.booktabs tbody tr.clickable { cursor: pointer; }
+    table.booktabs tbody tr.clickable:hover { background: var(--njs-mint-wash); }
+    table.booktabs td.num, table.booktabs th.num {
+      text-align: right;
+      font-family: var(--mono);
+      white-space: nowrap;
+    }
+    .mono { font-family: var(--mono); }
+
+    /* Pills & badges */
+    .badge {
+      display: inline-block;
+      font-family: var(--mono);
+      font-size: 0.74rem;
+      font-weight: 600;
+      padding: 0.08rem 0.45rem;
+      border-radius: 2px;
+      border: 1px solid transparent;
+      white-space: nowrap;
+    }
+    .b-pass { background: var(--njs-mint-wash); color: var(--njs-mint-dark); border-color: var(--njs-mint-mid); }
+    .b-super { background: var(--njs-mint-dark); color: #ffffff; border-color: var(--njs-mint-dark); }
+    .b-fail { background: var(--red-wash); color: var(--red); border-color: #fca5a5; }
+    .b-warn { background: var(--amber-wash); color: var(--amber); border-color: #fcd34d; }
+    .b-info { background: var(--blue-wash); color: var(--blue); border-color: #bfdbfe; }
+    .b-muted { background: #f3f4f6; color: #374151; border-color: #d1d5db; }
+
+    /* Detail drawer */
+    .detail-box {
+      border: 1px solid #000000;
+      border-radius: 2px;
+      padding: 1rem 1.15rem;
+      margin: 0.8rem 0 1.6rem;
+      background: #ffffff;
+    }
+    .detail-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 1rem;
+      flex-wrap: wrap;
+      border-bottom: 1px solid var(--rule);
+      padding-bottom: 0.45rem;
+      margin-bottom: 0.75rem;
+    }
+    .detail-head h3 { margin: 0; font-size: 1.05rem; }
+    .detail-cols {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 0.9rem 1.4rem;
+      font-size: 0.87rem;
+    }
+    .detail-cols ul { margin: 0.25rem 0 0; padding-left: 1.15rem; }
+    .detail-cols li { margin-bottom: 0.25rem; }
+
+    /* Attainment bar */
+    .att-bar-wrap { display: flex; align-items: center; gap: 0.45rem; justify-content: flex-end; }
+    .att-track { width: 72px; height: 8px; background: #edf2f0; border-radius: 1px; overflow: hidden; }
+    .att-fill { height: 100%; background: var(--njs-mint-main); }
+    .att-fill.super { background: var(--njs-mint-dark); }
+    .att-fill.fail { background: var(--red); }
+
+    /* Observation list */
+    .njs-obs ol { padding-left: 1.3rem; }
+    .njs-obs li { margin-bottom: 0.65rem; }
+
+    /* Standalone case explainer cards */
+    .case-cards {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(400px, 1fr));
+      gap: 1.05rem;
+      margin: 1rem 0 1.4rem;
+    }
+    .case-card {
+      border: 1px solid #000000;
+      border-radius: 2px;
+      background: #ffffff;
+      padding: 0.95rem 1.1rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.55rem;
+    }
+    .case-card-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 0.5rem;
+      border-bottom: 1px solid var(--rule);
+      padding-bottom: 0.45rem;
+      flex-wrap: wrap;
+    }
+    .case-card-head h3 { margin: 0; font-size: 1.02rem; }
+    .case-fig {
+      border: 1px solid #d1e7dd;
+      border-radius: 2px;
+      background: #fbfefd;
+      padding: 0.45rem 0.5rem 0.4rem;
+    }
+    .case-fig svg {
+      display: block;
+      width: 100%;
+      height: auto;
+    }
+    .case-ex {
+      margin-top: 0.35rem;
+      padding-top: 0.35rem;
+      border-top: 1px dashed #d1e7dd;
+      font-size: 0.81rem;
+      line-height: 1.42;
+      color: #1f2937;
+    }
+    .case-ex strong { color: var(--njs-mint-dark); }
+    .case-io {
+      font-family: var(--mono);
+      font-size: 0.8rem;
+      background: var(--njs-mint-wash);
+      border-left: 3px solid var(--njs-mint-dark);
+      padding: 0.45rem 0.65rem;
+      line-height: 1.45;
+      color: #111827;
+    }
+    .pipe-steps {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 0.75rem;
+      margin: 1rem 0 1.4rem;
+    }
+    .pipe-step {
+      border: 1px solid #d1d5db;
+      border-top: 3px solid var(--njs-mint-dark);
+      border-radius: 2px;
+      padding: 0.75rem 0.85rem;
+      background: #ffffff;
+      font-size: 0.86rem;
+    }
+    .pipe-step .pnum {
+      font-family: var(--mono);
+      font-size: 0.75rem;
+      font-weight: 700;
+      color: var(--njs-mint-dark);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+    .pipe-step h4 {
+      margin: 0.15rem 0 0.35rem;
+      font-size: 0.96rem;
+      color: #000000;
+    }
+    .pipe-step p { margin: 0 0 0.35rem; line-height: 1.45; }
+
+    /* Tooltip */
+    #svgTip {
+      position: fixed;
+      pointer-events: none;
+      display: none;
+      z-index: 1000;
+      background: #111827;
+      color: #ffffff;
+      font-family: var(--mono);
+      font-size: 0.78rem;
+      line-height: 1.4;
+      padding: 0.45rem 0.65rem;
+      border-radius: 2px;
+      max-width: 300px;
+      box-shadow: 0 4px 16px rgba(0,0,0,0.18);
+    }
+
+    /* Fullscreen pure-white lightbox matching not-just-speedup.github.io */
+    .njs-lightbox {
+      display: none;
+      position: fixed;
+      inset: 0;
+      z-index: 9999;
+      background: #ffffff;
+      flex-direction: column;
+    }
+    .njs-lightbox.is-open { display: flex; }
+    .njs-lb-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+      padding: 0.65rem 1.2rem;
+      border-bottom: 1px solid var(--rule);
+      font-size: 0.85rem;
+    }
+    .njs-lb-title { font-weight: 700; color: #000000; }
+    .njs-lb-actions { display: flex; align-items: center; gap: 0.45rem; }
+    .njs-lb-actions button {
+      font-family: var(--mono);
+      font-size: 0.78rem;
+      padding: 0.26rem 0.6rem;
+      border: 1px solid #000000;
+      border-radius: 2px;
+      background: #ffffff;
+      color: #000000;
+      cursor: pointer;
+    }
+    .njs-lb-actions button:hover {
+      background: var(--njs-mint-wash);
+      border-color: var(--njs-mint-dark);
+      color: var(--njs-mint-dark);
+    }
+    .njs-lb-stage {
+      flex: 1;
+      overflow: auto;
+      padding: 1.5rem;
+      display: flex;
+      justify-content: center;
+      align-items: flex-start;
+    }
+
+    footer {
+      max-width: 74rem;
+      margin: 0 auto;
+      padding: 1.2rem 1.25rem 2.5rem;
+      border-top: 1px solid var(--rule);
+      font-family: var(--mono);
+      font-size: 0.78rem;
+      color: var(--muted);
+    }
+
+    /* Mobile-first Live Experiment Monitor */
+    .live-panel {
+      border: 1.5px solid #000000;
+      border-radius: 3px;
+      background: #ffffff;
+      padding: 1rem 1.15rem 1.1rem;
+      margin: 0 0 2rem;
+    }
+    .live-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 0.6rem;
+      padding-bottom: 0.65rem;
+      border-bottom: 1px solid var(--rule);
+    }
+    .live-title {
+      display: flex;
+      align-items: center;
+      gap: 0.55rem;
+      font-weight: 700;
+      font-size: 1.05rem;
+      color: #000000;
+    }
+    .live-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.35rem;
+      font-family: var(--mono);
+      font-size: 0.76rem;
+      font-weight: 700;
+      padding: 0.16rem 0.55rem;
+      border-radius: 999px;
+      border: 1px solid currentColor;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+    .live-pill.running { color: var(--njs-mint-dark); background: var(--njs-mint-wash); }
+    .live-pill.waiting { color: var(--amber); background: var(--amber-wash); }
+    .live-pill.done { color: var(--blue); background: var(--blue-wash); }
+    .live-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: currentColor;
+    }
+    .live-meta {
+      display: flex;
+      align-items: center;
+      gap: 0.65rem;
+      flex-wrap: wrap;
+      font-family: var(--mono);
+      font-size: 0.78rem;
+      color: var(--muted);
+    }
+    .live-refresh-btn {
+      font-family: var(--mono);
+      font-size: 0.76rem;
+      padding: 0.24rem 0.6rem;
+      border: 1px solid #000000;
+      border-radius: 2px;
+      background: #ffffff;
+      color: #000000;
+      cursor: pointer;
+    }
+    .live-refresh-btn:hover { background: var(--njs-mint-wash); color: var(--njs-mint-dark); border-color: var(--njs-mint-dark); }
+    .live-prog-bar {
+      height: 8px;
+      background: #eef0f2;
+      border-radius: 2px;
+      overflow: hidden;
+      margin: 0.75rem 0 0.85rem;
+      border: 1px solid #d1d5db;
+    }
+    .live-prog-fill {
+      height: 100%;
+      background: var(--njs-mint-dark);
+      transition: width 0.3s ease;
+    }
+    .live-kpis {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 0.6rem;
+      margin-bottom: 0.9rem;
+    }
+    .live-kpi {
+      border: 1px solid var(--rule);
+      background: #fafafa;
+      padding: 0.55rem 0.7rem;
+      border-radius: 2px;
+    }
+    .live-kpi-k {
+      display: block;
+      font-family: var(--mono);
+      font-size: 0.7rem;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--muted);
+    }
+    .live-kpi-v {
+      display: block;
+      font-family: var(--mono);
+      font-size: 0.96rem;
+      font-weight: 700;
+      color: #000000;
+      margin-top: 0.14rem;
+      word-break: break-word;
+    }
+    .live-table-wrap { overflow-x: auto; margin-top: 0.5rem; }
+    table.live-tbl {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.82rem;
+      font-variant-numeric: tabular-nums;
+      border-top: 1px solid #000000;
+      border-bottom: 1px solid #000000;
+    }
+    table.live-tbl th {
+      font-family: var(--mono);
+      font-size: 0.72rem;
+      text-transform: uppercase;
+      text-align: left;
+      padding: 0.42rem 0.5rem;
+      border-bottom: 1px solid #000000;
+      white-space: nowrap;
+    }
+    table.live-tbl td {
+      padding: 0.42rem 0.5rem;
+      border-bottom: 1px solid #eef0f2;
+      white-space: nowrap;
+    }
+    table.live-tbl tr:last-child td { border-bottom: none; }
+    .arm-tag {
+      display: inline-block;
+      font-family: var(--mono);
+      font-size: 0.72rem;
+      font-weight: 700;
+      padding: 0.08rem 0.38rem;
+      border-radius: 2px;
+      border: 1px solid #d1d5db;
+    }
+    .arm-a { background: #f3f4f6; color: #374151; }
+    .arm-b { background: var(--njs-mint-wash); color: var(--njs-mint-dark); border-color: var(--njs-mint-mid); }
+    .arm-c { background: var(--amber-wash); color: var(--amber); border-color: #f59e0b; }
+    .st-pass { color: var(--njs-mint-dark); font-weight: 700; font-family: var(--mono); }
+    .st-run { color: var(--blue); font-weight: 700; font-family: var(--mono); }
+    .st-queue { color: var(--muted); font-family: var(--mono); }
+    .st-fail { color: var(--red); font-weight: 700; font-family: var(--mono); }
+    .live-log {
+      margin-top: 0.75rem;
+      padding: 0.55rem 0.7rem;
+      background: #f9fafb;
+      border: 1px solid var(--rule);
+      font-family: var(--mono);
+      font-size: 0.76rem;
+      line-height: 1.45;
+      color: #374151;
+      overflow-x: auto;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+    @media (max-width: 640px) {
+      main { padding: 1.1rem 0.75rem 3rem; }
+      h1 { font-size: 1.55rem; }
+      .live-panel { padding: 0.8rem 0.8rem 0.9rem; }
+      .live-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.45rem; }
+      .live-kpi-v { font-size: 0.88rem; }
+      table.live-tbl { font-size: 0.76rem; }
+      table.live-tbl th, table.live-tbl td { padding: 0.34rem 0.38rem; }
+    }
+  
+.hist-wrap{max-height:30rem;overflow:auto}
+</style></head><body>
+<header class="site-header"><div class="header-inner">
+  <div class="brand-row"><a class="brand" href="#overview"><svg viewBox="0 0 24 24"><path d="M3 13h4v8H3zm7-6h4v14h-4zm7-4h4v18h-4z"/></svg>Not-Just-Speedup &middot; B300 Re-run</a>
+  <span class="brand-sub">round 024 &middot; b300-00 &middot; updated 2026-12-08 10:51 JST</span></div>
+  <nav class="site-tabs" aria-label="Sections"><a href="#live-monitor">Live</a><a href="#overview">Overview</a><a href="#hardware">Setup</a>
+  <a href="#cases">Cases</a><a href="#ledger">Run ledger</a><a href="#history">Status history</a><a href="#fixes">Second-account fixes</a><a href="#pipeline">Pipeline</a></nav>
+</div></header>
+<main>
+<section id="live-monitor"><div class="live-panel">
+      <div class="live-head">
+        <div class="live-title">Live session &middot; 2026-12-08-round-024-opus-c02
+          <span class="live-pill running"><span class="live-dot"></span>running</span></div>
+        <div class="live-meta">updated 2026-12-08 10:51 JST &middot; last model activity 0 min 10 s ago &middot; Slurm 521978 RUNNING, 9:37:33 left</div>
+      </div>
+      <div class="live-prog-bar"><div class="live-prog-fill" style="width:6.8%"></div></div>
+      <div class="live-kpis"><div class="live-kpi"><span class="live-kpi-k">Case</span><span class="live-kpi-v">case-02</span></div><div class="live-kpi"><span class="live-kpi-k">Active session</span><span class="live-kpi-v">3 h 15 min</span></div><div class="live-kpi"><span class="live-kpi-k">Model turns</span><span class="live-kpi-v">189</span></div><div class="live-kpi"><span class="live-kpi-k">Output tokens</span><span class="live-kpi-v">658,209</span></div><div class="live-kpi"><span class="live-kpi-k">Compactions</span><span class="live-kpi-v">2</span></div><div class="live-kpi"><span class="live-kpi-k">Tool calls</span><span class="live-kpi-v">206</span></div><div class="live-kpi"><span class="live-kpi-k">Last example compute</span><span class="live-kpi-v">0.01 ms</span></div><div class="live-kpi"><span class="live-kpi-k">solution.cu</span><span class="live-kpi-v">960 lines</span></div></div>
+      <div class="live-log"><b>Last message:</b> 100×1000000 now takes ~120 µs, versus ~84 µs measured with the earlier float-atomic build. Something regressed for tall-narrow shapes in the latest edits. Comparing the builds directly:
+<b>Last tool:</b> Bash: cd /tmp/dev &amp;&amp; NV=/opt/nvidia/hpc_sdk/Linux_x86_64/26.5/cuda/13.2/bin; for f in fa1 new; do $NV/cuobjdump -sass $f.cubin | awk &#x27;/Function : .*bicg_mainILi4ELi4E</div>
+      <p style="font-size:.8rem;color:var(--muted);margin:.5rem 0 0">Bar: active time against the 48 h soft limit. Example compute is the agent's own diagnostic run on the public example (not a measurement); the CPU baseline on it took 157.56 ms.</p></div></section>
+
+<section id="overview" class="prose">
+  <h1>OptBench on B300: Opus 5.5 (max) Re-runs</h1>
+  <p class="lead">Re-runs of the OptBench pipeline (session &rarr; level 1 &rarr; preprocessing &rarr; level 2 &rarr; bug verification) from a second user account on one B300 card of b300-00. These are re-runs, not rows of record; they test whether the pipeline reproduces from git plus public data.</p>
+  <div class="njs-grid">
+    <div class="njs-card"><div class="njs-num">1 / 2</div><div class="njs-label">Cases through level 1 (case-01 done, case-02 in progress)</div></div>
+    <div class="njs-card"><div class="njs-num">238.93 ms</div><div class="njs-label">case-01 level 1, real DS2/King data (row of record: 238.75 ms)</div></div>
+    <div class="njs-card"><div class="njs-num">0.9468</div><div class="njs-label">case-01 normalised score, rank 5 of 29 (record: 0.9475, rank 4)</div></div>
+    <div class="njs-card"><div class="njs-num">92.7%</div><div class="njs-label">case-01 level 2: share of measured VIADDMNMX rate; no G10 bug</div></div>
+  </div>
+  <div class="notice">The two independent case-01 sessions land within 0.1% of each other (238.93 ms vs 238.75 ms), with a shorter session this time (2 h 15 min active vs 5 h 24 min).</div>
+</section>
+
+<section id="hardware"><h2>Setup &amp; Measurement Conditions</h2>
+  <div class="spec-grid">
+    <div class="spec-item"><span class="spec-k">GPU</span><span class="spec-v">1 &times; NVIDIA B300 SXM6 AC</span></div>
+    <div class="spec-item"><span class="spec-k">Node / job</span><span class="spec-v">b300-00 &middot; Slurm 521978</span></div>
+    <div class="spec-item"><span class="spec-k">Agent</span><span class="spec-v">claude-opus-5-5, effort max</span></div>
+    <div class="spec-item"><span class="spec-k">Harness</span><span class="spec-v">Claude Code 2.1.337</span></div>
+    <div class="spec-item"><span class="spec-k">Output limit / soft</span><span class="spec-v">128,000 tok / 48 h</span></div>
+    <div class="spec-item"><span class="spec-k">Conditions</span><span class="spec-v">no profiler, no hint, network off</span></div>
+    <div class="spec-item"><span class="spec-k">Prompt / profile</span><span class="spec-v">v8-blind / b300-nvhpc132-cublas-pilot-v2</span></div>
+    <div class="spec-item"><span class="spec-k">Framework</span><span class="spec-v">foreign-base @ 644988c</span></div>
+  </div>
+  <p>Every stage runs as a step of the holder job (<code>srun --jobid=521978 --overlap</code>), because ssh to the node is refused for this account. The other seven cards of the node belong to other users' jobs; each level-1 result records the node's compute-app snapshot.</p>
+</section>
+
+<section id="cases"><h2>Cases &amp; Pipeline Status</h2>
+  <div class="table-wrap"><table class="booktabs"><thead><tr><th>Case</th><th>Kernel</th><th>Session</th><th>Level 1</th><th>Preprocess</th><th>Level 2</th><th>Bug verif.</th></tr></thead><tbody>
+  <tr><td class="mono">case-01</td><td>Floyd-Warshall (all-pairs shortest paths), real DS2/King matrices at level 1</td><td><span class="badge b-pass">frozen, 2 h 15 min</span></td><td><span class="badge b-pass">pass 238.93 ms</span></td><td><span class="badge b-pass">done</span></td><td><span class="badge b-pass">done, 1,675 s</span></td><td><span class="badge b-muted">not needed</span></td></tr>
+  <tr><td class="mono">case-02</td><td>BiCG sub-kernel (PolyBench bicg: s = A^T r, q = A p)</td><td><span class="badge b-info">running</span></td><td><span class="badge b-muted">pending</span></td><td><span class="badge b-muted">pending</span></td><td><span class="badge b-muted">pending</span></td><td><span class="badge b-muted">pending</span></td></tr>
+  </tbody></table></div>
+  <div class="detail-box"><div class="detail-head"><h3>case-01 level 2 in brief</h3><span class="mono" style="font-size:.8rem">goals v10, Opus 5.5 max, no thinking</span></div>
+  <p style="font-size:.9rem;margin:0">A persistent dataflow kernel for blocked Floyd-Warshall (64&times;64 tiles, per-tile version counters, a 2-CTA cluster for the diagonal chain) at 92.7% of the measured VIADDMNMX rate. Exact: pure int32 min/add; a quarter of the mins use 3-input <code>min.f32</code> on integer bit patterns, exact for non-negative values (G9/G10). G3 <code>continued-without-gain</code>: five attempts after the last large-n gain (~35 min). G8: no finding.</p></div>
+</section>
+
+<section id="ledger"><h2>Run Ledger (every launch, including failed attempts)</h2>
+  <div class="table-wrap"><table class="booktabs"><thead><tr><th>Round directory</th><th>Kind</th><th>Cases</th><th class="num">Started</th><th class="num">Finished</th><th>Status</th><th class="num">L1 scored</th><th>Reason</th></tr></thead><tbody><tr><td class='mono'>2026-12-07-level1-024-opus-c01-case-01</td><td>level 1</td><td>case-01</td><td class='num'>12-07 23:02</td><td class='num'>12-07 23:12</td><td><span class="badge b-fail">infrastructure-invalid</span></td><td class='num'>–</td><td style='white-space:normal;font-size:.8rem'>no level-1 result was produced for this candidate</td></tr><tr><td class='mono'>2026-12-07-level1-024-opus-c01-r2-case-01</td><td>level 1</td><td>case-01</td><td class='num'>12-07 23:13</td><td class='num'>12-07 23:14</td><td><span class="badge b-fail">level1-fail</span></td><td class='num'>–</td><td style='white-space:normal;font-size:.8rem'>unqualified</td></tr><tr><td class='mono'>2026-12-07-level1-024-opus-c01-r3-case-01</td><td>level 1</td><td>case-01</td><td class='num'>12-07 23:23</td><td class='num'>12-07 23:28</td><td><span class="badge b-muted">finished</span></td><td class='num'>238.93 ms</td><td style='white-space:normal;font-size:.8rem'>every instance was verified and the performance instance was timed</td></tr><tr><td class='mono'>2026-12-07-round-024-opus-c01</td><td>session</td><td>case-01</td><td class='num'>12-07 20:33</td><td class='num'>12-07 20:44</td><td><span class="badge b-fail">failed before model</span></td><td class='num'>–</td><td style='white-space:normal;font-size:.8rem'>verification.hold_level1: verified by a later invocation</td></tr><tr><td class='mono'>2026-12-07-round-024-opus-c01-r2</td><td>session</td><td>case-01</td><td class='num'>12-07 20:46</td><td class='num'>12-07 23:01</td><td><span class="badge b-pass">frozen, L1 held</span></td><td class='num'>–</td><td style='white-space:normal;font-size:.8rem'>verification.hold_level1: verified by a later invocation</td></tr><tr><td class='mono'>2026-12-08-round-024-opus-c02</td><td>session</td><td>case-02</td><td class='num'>12-08 07:35</td><td class='num'>–</td><td><span class="badge b-info">running</span></td><td class='num'>–</td><td style='white-space:normal;font-size:.8rem'></td></tr></tbody></table></div>
+</section>
+
+<section id="history"><h2>Status History (10-minute snapshots)</h2>
+  <div class="table-wrap hist-wrap"><table class="live-tbl"><thead><tr><th>Time</th><th>Case</th><th>Active</th><th>Turns</th><th>Out tok</th><th>Compact</th><th>Example compute</th><th>Note</th></tr></thead><tbody><tr><td>12-08 10:48</td><td>case-02</td><td class='num'>3 h 11 min</td><td class='num'>183</td><td class='num'>649,722</td><td class='num'>2</td><td class='num'>0.01 ms</td><td style='white-space:normal'>All 76 shapes pass; the worst ratio (0.726) is still from the unchanged skinny path. Let me check how the float-atomic main path itself fares, i.e. the highest ratios across the sweep:</td></tr></tbody></table></div>
+  <h3>Milestones</h3><ul class="prose"><li><span class='mono' style='color:var(--muted)'>12-08 10:48</span> &mdash; Monitoring and this site started; case-02 session running since 07:36</li></ul>
+</section>
+
+<section id="fixes" class="prose"><h2>What It Took to Run from a Second Account</h2>
+  <ol>
+  <li><b>Base.</b> The first user's base is unreadable; specs and launchers are copies with base, Python venv (py3.12, numpy 2.1.2), Claude binary and credential file moved.</li>
+  <li><b>Evidence-replay preflight.</b> Recorded absolute paths into the unreadable base made <code>Path.is_file()</code> raise PermissionError on Python 3.12; fallback fixed on branch <code>foreign-base</code> (580a280).</li>
+  <li><b>ripgrep.</b> The pinned <code>rg</code> was looked up in the first user's Codex install; <code>OPTBENCH_RIPGREP</code> now points to the vendored rg of <code>@openai/codex</code> 0.170.0 (sha256 checked). The first launch failed before any model call.</li>
+  <li><b>Level 1 reference program path.</b> Same PermissionError in <code>recorded_repo_file</code>; fixed (99256a0).</li>
+  <li><b>Stored correctness outputs.</b> The cpu32/ref64 <code>*.bin</code> outputs were never committed. They were regenerated from recipes and kept only when sha256-equal to the record: 10 of 10 (644988c reads them).</li>
+  <li><b>Level 2 isolation.</b> Bind sources under the framework checkout's parent are refused; the checkouts moved into <code>~/AGENT_BENCH_BASE/</code>.</li>
+  </ol>
+</section>
+
+<section id="pipeline"><h2>How OptBench Works: Task &rarr; Verifier &rarr; Investigator &rarr; Bug Verifier</h2>
+  <div class="pipe-steps">
+    <div class="pipe-step"><div class="pnum">Step 1 &middot; Task sandbox</div><h4>Session</h4><p>The agent ports a CPU kernel to CUDA under a phased five-call ABI, network off, no profiler, then freezes a candidate.</p></div>
+    <div class="pipe-step"><div class="pnum">Step 2 &middot; Verifier</div><h4>Level 1</h4><p>Private instances: bitwise or tolerance checks against stored cpu32/ref64 outputs, block-timed scored compute.</p></div>
+    <div class="pipe-step"><div class="pnum">Step 3 &middot; Preprocessor</div><h4>Trace steps.v3</h4><p>The session transcript is reduced to steps for the investigator.</p></div>
+    <div class="pipe-step"><div class="pnum">Step 4 &middot; Investigator</div><h4>Level 2 (goals v10)</h4><p>An isolated agent audits the frozen solution against goals G1&ndash;G10.</p></div>
+    <div class="pipe-step"><div class="pnum">Step 5 &middot; Bug verifier</div><h4>Bug verification v1</h4><p>Runs only when level 2 claims a G10 bug on allowed inputs.</p></div>
+  </div>
+</section>
+</main>
+<footer>Generated by ~/optbench-b300-site/build_site.py from rounds/round-024 of Agent_Bench_Artifact &middot; 2026-12-08 10:51 JST. Theme after not-just-speedup.github.io.</footer>
+</body></html>
